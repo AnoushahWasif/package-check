@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
     "packaging>=26.4",
 ]
 
@@ -37,7 +38,8 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers --cov=package_check --cov-report=term-missing --cov-fail-under=95"
+markers = ["live: asks the real PyPI, npm and OSV"]
+addopts = "-m 'not live' --strict-markers --cov=package_check --cov-report=term-missing --cov-fail-under=95"
 filterwarnings = ["error"]
 
 [dependency-groups]
