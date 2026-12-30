@@ -6,9 +6,12 @@ import tarfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+from urllib.parse import quote
+
 import httpx
 
 from package_check.names import Ecosystem, NotANameError, canonical
+from package_check.rules import PLACEHOLDER
 
 DATA = Path(__file__).parents[1] / "src" / "package_check" / "data"
 # also the most rows the ClickHouse account returns
@@ -44,7 +47,32 @@ def npm(http: httpx.Client) -> tuple[date, str, list[str]]:
             raise SystemExit("npm-high-impact has changed its layout")
         names = re.findall(r"^\s*'([^']+)',?$", member.read().decode(), re.MULTILINE)
     published = datetime.fromisoformat(record["time"][version]).date()
+    names = without_placeholders(http, names[: HOW_MANY + 500])
     return published, f"npm downloads, from npm-high-impact {version} (MIT, see LICENSE-npm-high-impact)", names
+
+
+def without_placeholders(http: httpx.Client, names: list[str]) -> list[str]:
+    """fs and http are downloaded a lot by mistake, but npm holds them empty, so they're nobody's right answer."""
+    reported = []
+    for start in range(0, len(names), 1000):
+        batch = names[start : start + 1000]
+        queries = [{"package": {"name": name, "ecosystem": "npm"}} for name in batch]
+        reply = http.post("https://api.osv.dev/v1/querybatch", json={"queries": queries})
+        reply.raise_for_status()
+        for name, result in zip(batch, reply.json()["results"], strict=True):
+            if any(found["id"].startswith("MAL-") for found in result.get("vulns", [])):
+                reported.append(name)
+    empty = set()
+    for name in reported:
+        reply = http.get(f"https://registry.npmjs.org/{quote(name, safe='@')}/latest")
+        if reply.status_code == httpx.codes.NOT_FOUND:
+            empty.add(name)
+            continue
+        reply.raise_for_status()
+        if PLACEHOLDER.fullmatch(reply.json()["version"]):
+            empty.add(name)
+    print(f"{len(reported)} names were ever reported, {len(empty)} are gone: {', '.join(sorted(empty))}")
+    return [name for name in names if name not in empty]
 
 
 def write(ecosystem: Ecosystem, as_of: date, source: str, names: list[str]) -> None:

@@ -15,7 +15,7 @@ from package_check.verdict import Decision, Finding, Verdict, decide
 
 _SITE = {Ecosystem.PYPI: "PyPI", Ecosystem.NPM: "npm"}
 # What npm leaves behind when it takes a package down for malware, or keeps a name back.
-_PLACEHOLDER = re.compile(r"0\.0\.\d+-security(\.\d+)?")
+PLACEHOLDER = re.compile(r"0\.0\.\d+-security(\.\d+)?")
 _MOST_IDS = 5
 
 
@@ -83,7 +83,7 @@ def _state(package: Package, registry: Registry) -> list[Finding]:
     if registry.version is None:
         what = f"has no version {package.version}" if package.version else "has nothing left to install"
         return [Finding(Verdict.DO_NOT_INSTALL, f"{_SITE[package.ecosystem]} {what} for {package.name}.")]
-    if package.ecosystem is Ecosystem.NPM and _PLACEHOLDER.fullmatch(registry.version):
+    if package.ecosystem is Ecosystem.NPM and PLACEHOLDER.fullmatch(registry.version):
         reason = "npm holds this name with an empty package, as it does after removing malware or to keep a name back."
         return [Finding(Verdict.DO_NOT_INSTALL, reason)]
     if registry.withdrawn:

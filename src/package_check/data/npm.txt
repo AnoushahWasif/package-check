@@ -7170,7 +7170,6 @@ combine-errors
 @earendil-works/chord
 string-similarity
 isomorphic-timers-promises
-indexed-btree
 object-path
 @bundled-es-modules/tough-cookie
 lodash._stringtopath
@@ -8208,7 +8207,6 @@ spacetrim
 sqlite-vec-darwin-arm64
 locate-app
 @react-types/radio
-web3-mev-error-decoder
 @zag-js/utils
 @react-aria/tabs
 @oxc-parser/binding-freebsd-x64
@@ -9660,7 +9658,6 @@ state-toggle
 normalize.css
 babel-plugin-transform-remove-console
 js-file-download
-fs
 countries-and-timezones
 mcp-remote
 arraybuffer.slice
@@ -9999,3 +9996,6 @@ sequelize-cli
 @redux-saga/delay-p
 compromise
 twoslash
+@rrweb/replay
+mini-create-react-context
+@pandacss/is-valid-prop

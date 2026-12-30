@@ -77,6 +77,10 @@ def test_closest(name: str, meant: str | None) -> None:
     assert KNOWN.closest(name) == meant
 
 
+def test_npms_empty_placeholders_are_never_suggested() -> None:
+    assert not {"fs", "http", "child_process"} & load(Ecosystem.NPM).ranks.keys()
+
+
 @pytest.mark.parametrize(("ecosystem", "first"), [(Ecosystem.PYPI, "requests"), (Ecosystem.NPM, "react")])
 def test_shipped_lists(ecosystem: Ecosystem, first: str) -> None:
     popular = load(ecosystem)
