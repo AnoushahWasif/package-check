@@ -79,6 +79,8 @@ Two traps to handle, not hide:
 | Model in the verdict | None | Rules can be tested, and package text can't talk them round |
 | Cost | Free, no keys | PyPI, npm and OSV answered without a key on 30 Dec |
 | Download counts | npm's API; for PyPI, only membership of the popular list | PyPI's own API doesn't give useful counts |
+| npm's full record | Fetched only under 100,000 downloads a week | It's 32 MB for a package like `next`, and only needed for the package's age |
+| OSV questions | Always about one version, unless the package is gone | Without a version, a good package with one hijacked release looks malicious |
 | Blocking | Advises only in v1; a Claude Code hook is a later step | A connector can be ignored by the model, and the README has to say so |
 
 ## Threat model (STRIDE)
@@ -86,7 +88,7 @@ Two traps to handle, not hide:
 | Threat | Example | Answer |
 |---|---|---|
 | Spoofing | A fake registry reply | HTTPS only, fixed hosts, no redirects to other hosts |
-| Tampering | Someone edits the cache to say `ok` | Cache in the user's folder, short expiry; malicious results re-checked |
+| Tampering | Someone edits the cache to say `ok` | Cache in the user's folder; a day at most, an hour for malware reports and names nobody owns. Someone who can edit that folder can still change an answer |
 | Repudiation | "It told me it was fine" | Every answer has its reasons, sources and time |
 | Information disclosure | A private package name sent to a public registry | A setting for private prefixes, which are never sent |
 | Denial of service | A huge or slow reply | Size limit, timeouts, limited retries; ends as `could not check` |
