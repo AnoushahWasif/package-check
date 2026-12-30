@@ -5,7 +5,9 @@ description = "MCP connector that checks a PyPI or npm package before an AI agen
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "packaging>=26.4",
+]
 
 [build-system]
 requires = ["hatchling"]
