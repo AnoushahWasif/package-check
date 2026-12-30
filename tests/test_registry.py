@@ -27,7 +27,7 @@ def test_pypi_reads_a_version_the_way_pip_does(version: str) -> None:
     assert ask_pypi(pypi(), version).version == "1.0"
 
 
-@pytest.mark.parametrize("version", ["9.9", "not a version"])
+@pytest.mark.parametrize("version", ["9.9", "not-a-version"])
 def test_pypi_version_that_isnt_there(version: str) -> None:
     found = ask_pypi(pypi(), version)
     assert found.exists

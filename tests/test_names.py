@@ -54,3 +54,14 @@ def test_the_error_cant_flood_or_colour_the_terminal() -> None:
 
 def test_the_longest_name_is_allowed() -> None:
     assert package(NPM, "a" * MAX_LENGTH, "1.0.0").version == "1.0.0"
+
+
+@pytest.mark.parametrize("version", ["1.0", "2.0.0-beta.1+build", "1!2.0", "v1", "2004d"])
+def test_versions(version: str) -> None:
+    assert package(PYPI, "requests", version).version == version
+
+
+@pytest.mark.parametrize("version", ["", " 1.0", "1.0\n::error::", "\x1b[31m1.0", "1/../2", "1" * 101])
+def test_not_versions(version: str) -> None:
+    with pytest.raises(NotANameError):
+        package(PYPI, "requests", version)

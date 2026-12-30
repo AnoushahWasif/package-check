@@ -8,7 +8,7 @@ from urllib.parse import quote
 from packaging.version import InvalidVersion, Version
 
 from package_check.http import Http, SourceError
-from package_check.names import Ecosystem, Package
+from package_check.names import Ecosystem, Package, is_version
 
 # npm's full record is 32 MB for a package like next. It's only needed for the age, and age says nothing about a
 # package this widely used.
@@ -46,7 +46,7 @@ def _pypi(http: Http, package: Package) -> Registry:
     if not published:
         return Registry(exists=True)
 
-    version = _string(_dict(data, "info"), "version") if package.version is None else _same(package.version, releases)
+    version = _version(_dict(data, "info"), "version") if package.version is None else _same(package.version, releases)
     chosen = _items(releases.get(version, [])) if version else []
     return Registry(
         exists=True,
@@ -77,7 +77,7 @@ def _npm(http: Http, package: Package) -> Registry:
         created = _created(full)
     return Registry(
         exists=True,
-        version=_string(chosen, "version") if chosen else None,
+        version=_version(chosen, "version") if chosen else None,
         withdrawn=bool(chosen and chosen.get("deprecated")),
         first_published=created,
         weekly_downloads=downloads,
@@ -124,8 +124,8 @@ def _items(value: object) -> list[dict[str, Any]]:
     return value
 
 
-def _string(data: dict[str, Any], key: str) -> str:
+def _version(data: dict[str, Any], key: str) -> str:
     value = data.get(key)
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str) or not is_version(value):
         raise SourceError("the reply had the wrong shape")
     return value

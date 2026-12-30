@@ -48,7 +48,8 @@ flowchart LR
 | Finding | Verdict |
 |---|---|
 | Listed as malicious in OSV | do not install |
-| Name doesn't exist | do not install, with the closest real name |
+| Name or version doesn't exist | do not install, with the closest real name |
+| npm has replaced the package with an empty placeholder | do not install |
 | Close to a popular name, and new or rarely used | ask a person, naming the popular one |
 | Version has known vulnerabilities | ask a person, with the fixed version |
 | Brand new, or deprecated | ask a person |
@@ -81,6 +82,8 @@ Two traps to handle, not hide:
 | Download counts | npm's API; for PyPI, only membership of the popular list | PyPI's own API doesn't give useful counts |
 | npm's full record | Fetched only under 100,000 downloads a week | It's 32 MB for a package like `next`, and only needed for the package's age |
 | OSV questions | Always about one version, unless the package is gone | Without a version, a good package with one hijacked release looks malicious |
+| Popular names | 10,000 for each registry, shipped with their date | PyPI's come from ClickHouse's public dataset, npm's from [npm-high-impact](https://github.com/wooorm/npm-high-impact) (MIT). `tools/popular_names.py` rebuilds both |
+| What counts as close | One slip of a letter, different separators, or an added word like `python-` or `-js` | Cheap to check and easy to explain. Two slips would catch more fakes and more honest packages |
 | Blocking | Advises only in v1; a Claude Code hook is a later step | A connector can be ignored by the model, and the README has to say so |
 
 ## Threat model (STRIDE)
@@ -96,6 +99,7 @@ Two traps to handle, not hide:
 
 ## Not included
 
+- A made-up name that somebody registered long ago, isn't close to a popular one and was never reported. `react-codeshift` is one, and it comes out `ok`.
 - Reading a package's code for malware. A real package with a hijacked release will pass until OSV lists it.
 - Other ecosystems, lockfile scans, hosting.
 

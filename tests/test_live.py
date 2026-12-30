@@ -1,12 +1,16 @@
 """Against the real sites: `uv run pytest -m live --no-cov`. Not in CI, where an outage elsewhere would fail a build."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from package_check.cache import Cache
 from package_check.facts import Facts, look_up
 from package_check.http import Http
 from package_check.names import Ecosystem, package
-from package_check.verdict import Source
+from package_check.popular import load
+from package_check.rules import judge
+from package_check.verdict import Source, Verdict
 
 pytestmark = pytest.mark.live
 PYPI, NPM = Ecosystem.PYPI, Ecosystem.NPM
@@ -49,3 +53,21 @@ def test_vulnerable_with_a_fix() -> None:
     advisories = ask(PYPI, "jinja2", "2.4.1").advisories
     assert advisories
     assert any(advisory.fixed for advisory in advisories)
+
+
+@pytest.mark.parametrize(
+    ("ecosystem", "name", "version", "verdict", "meant"),
+    [
+        (PYPI, "requests", None, Verdict.OK, None),
+        (NPM, "cross-env", None, Verdict.OK, None),
+        (NPM, "crossenv", None, Verdict.DO_NOT_INSTALL, "cross-env"),
+        (NPM, "ua-parser-js", "0.7.29", Verdict.DO_NOT_INSTALL, None),
+        (PYPI, "reqeusts", None, Verdict.DO_NOT_INSTALL, "requests"),
+        (NPM, "lodash", "4.17.15", Verdict.ASK_A_PERSON, None),
+        (NPM, "expresss", None, Verdict.ASK_A_PERSON, "express"),
+    ],
+)
+def test_answers(ecosystem: Ecosystem, name: str, version: str | None, verdict: Verdict, meant: str | None) -> None:
+    answer = judge(ask(ecosystem, name, version), load(ecosystem), datetime.now(UTC))
+    assert answer.decision.verdict is verdict
+    assert answer.meant == meant
