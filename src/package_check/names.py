@@ -10,6 +10,8 @@ MAX_LENGTH = 214
 # Spelled out instead of using re.IGNORECASE, which also lets in letters like the Kelvin sign.
 _PYPI = re.compile(r"[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?")
 _NPM = re.compile(r"(@[A-Za-z0-9~-][A-Za-z0-9._~-]*/)?[A-Za-z0-9~][A-Za-z0-9._~-]*")
+# Versions end up in what people read, so nothing but a version gets through.
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+!~_-]{0,99}")
 _NPM_RESERVED = {"node_modules", "favicon.ico"}
 
 
@@ -45,5 +47,11 @@ def canonical(ecosystem: Ecosystem, name: str) -> str:
     return name
 
 
+def is_version(text: str) -> bool:
+    return bool(_VERSION.fullmatch(text))
+
+
 def package(ecosystem: Ecosystem, name: str, version: str | None = None) -> Package:
+    if version is not None and not is_version(version):
+        raise NotANameError(f"not a version: {version[:80]!r}")
     return Package(ecosystem, canonical(ecosystem, name), version)
