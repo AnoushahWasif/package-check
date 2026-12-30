@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-22T21:54:37.61619Z"
+exclude-newer = "2026-12-23T17:41:52.3956745Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -694,6 +694,9 @@ wheels = [
 name = "package-check-mcp"
 version = "0.1.0.dev0"
 source = { editable = "." }
+dependencies = [
+    { name = "packaging" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -705,6 +708,7 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [{ name = "packaging", specifier = ">=26.4" }]
 
 [package.metadata.requires-dev]
 dev = [
