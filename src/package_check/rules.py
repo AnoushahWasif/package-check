@@ -38,6 +38,8 @@ class Answer:
     decision: Decision
     # the name that was probably meant, if it wasn't this one
     meant: str | None = None
+    # the one that was judged
+    version: str | None = None
 
 
 def judge(facts: Facts, popular: Popular, now: datetime, limits: Thresholds | None = None) -> Answer:
@@ -65,7 +67,7 @@ def judge(facts: Facts, popular: Popular, now: datetime, limits: Thresholds | No
             findings.append(Finding(Verdict.ASK_A_PERSON, f"It was first published less than {days} days ago."))
     version = registry.version if registry else package.version
     findings += _vulnerable(version, [advisory for advisory in facts.advisories or () if not advisory.malicious])
-    return Answer(package, decide(findings, facts.answered), meant)
+    return Answer(package, decide(findings, facts.answered), meant, version)
 
 
 def _reported(advisories: tuple[Advisory, ...]) -> list[Finding]:

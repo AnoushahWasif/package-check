@@ -5,7 +5,6 @@ Missing a package is worse than asking about one too many, so anything that can'
 """
 
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -171,9 +170,8 @@ def _read_one(words: list[str], found: Install) -> bool:  # noqa: PLR0911 - one 
     found.unchecked += unchecked
     if not specs and not unchecked:
         found.unchecked.append(Unchecked(whole, FROM_FILE))
-    read_spec: Callable[[str], Package | Unchecked] = _pypi if tool.ecosystem is Ecosystem.PYPI else _npm
     for spec in specs:
-        result = read_spec(spec)
+        result = read_spec(tool.ecosystem, spec)
         if isinstance(result, Package):
             found.packages.append(result)
         else:
@@ -246,6 +244,11 @@ def _arguments(words: list[str], tool: Tool) -> tuple[list[str], list[Unchecked]
         else:
             arguments.append(word)
     return arguments, unchecked
+
+
+def read_spec(ecosystem: Ecosystem, spec: str) -> Package | Unchecked:
+    """One package the way pip or npm writes it: requests==2.32.0, express@5.0.0."""
+    return _pypi(spec) if ecosystem is Ecosystem.PYPI else _npm(spec)
 
 
 def _pypi(spec: str) -> Package | Unchecked:

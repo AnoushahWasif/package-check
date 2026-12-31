@@ -57,6 +57,7 @@ Each result is `ok`, `ask a person`, `do not install` or `could not check`, with
 | 2 | At least one `ask a person`, nothing worse |
 | 3 | Something couldn't be checked, nothing worse |
 | 64 | Wrong arguments or an unreadable file |
+| 70 | The tool crashed. Python would exit with 1, which here would look like an answer |
 
 The GitHub check fails on 1 and shows a warning for 2 and 3. A setting makes those fail too.
 
