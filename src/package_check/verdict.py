@@ -17,6 +17,10 @@ class Verdict(Enum):
 _ORDER = list(Verdict)
 
 
+def worst(verdicts: Iterable[Verdict]) -> Verdict:
+    return max(verdicts, key=_ORDER.index, default=Verdict.OK)
+
+
 class Source(StrEnum):
     """Everything that has to answer before a package can be called ok."""
 
