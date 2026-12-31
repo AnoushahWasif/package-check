@@ -1,7 +1,7 @@
 [project]
-name = "package-check-mcp"
+name = "package-check"
 version = "0.1.0.dev0"
-description = "MCP connector that checks a PyPI or npm package before an AI agent installs it"
+description = "Checks a PyPI or npm package before you install it or merge it"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"

@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-23T18:47:34.0210013Z"
+exclude-newer = "2026-12-24T11:13:06.5719174Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -741,7 +741,7 @@ wheels = [
 ]
 
 [[package]]
-name = "package-check-mcp"
+name = "package-check"
 version = "0.1.0.dev0"
 source = { editable = "." }
 dependencies = [
