@@ -139,7 +139,7 @@ def test_pypi_lookalike() -> None:
 
 
 @pytest.mark.parametrize(
-    ("age", "verdict"), [(timedelta(days=89), ASK), (timedelta(days=90), OK), (timedelta(days=-1), ASK)]
+    ("age", "verdict"), [(timedelta(days=29), ASK), (timedelta(days=30), OK), (timedelta(days=-1), ASK)]
 )
 def test_new(age: timedelta, verdict: Verdict) -> None:
     assert answer("something", on_pypi(NOW - age)).decision.verdict is verdict

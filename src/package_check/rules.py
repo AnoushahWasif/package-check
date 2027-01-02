@@ -21,15 +21,15 @@ _MOST_IDS = 5
 
 @dataclass(frozen=True, slots=True)
 class Thresholds:
-    """First guesses, to be set on the tuning set."""
+    """Picked on the tuning half of the benchmark; see benchmark/README.md for what each one costs."""
 
-    new: timedelta = timedelta(days=90)
+    new: timedelta = timedelta(days=30)
     # npm downloads a week; on PyPI, rarely used means not on the popular list
     rarely_used: int = 1_000
     # how far down the popular list a name is worth imitating
-    imitated: int = 5_000
+    imitated: int = 10_000
     # below this many letters nearly everything is one slip from something
-    shortest: int = 5
+    shortest: int = 6
 
 
 @dataclass(frozen=True, slots=True)
