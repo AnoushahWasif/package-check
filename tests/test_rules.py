@@ -197,3 +197,10 @@ def test_silence_is_never_ok(silent: Source) -> None:
 def test_thresholds_can_be_changed() -> None:
     facts = Facts(package(PYPI, "something"), on_pypi(YOUNG), ())
     assert judge(facts, KNOWN, NOW, Thresholds(new=timedelta(days=1))).decision.verdict is OK
+
+
+def test_nothing_in_the_range() -> None:
+    facts = Facts(package(PYPI, "requests", wanted=">99"), on_pypi(version=None), ())
+    given = judge(facts, KNOWN, NOW)
+    assert given.decision.verdict is STOP
+    assert reasons(given) == ["PyPI has no version >99 for requests."]

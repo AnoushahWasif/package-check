@@ -40,6 +40,9 @@ def look_up(package: Package, http: Http, cache: Cache) -> Facts:
     except SourceError as error:
         failures[Source.REGISTRY] = str(error)
 
+    if found and found.exists and found.version is None and package.wanted is not None:
+        # nothing in the range, so there's no version to ask about, and the package itself isn't gone
+        return Facts(package, found, (), failures)
     gone = found is not None and not found.exists
     # any report about a package that's gone counts, whichever version it was
     version = None if gone else (found.version if found else None) or package.version
@@ -55,7 +58,7 @@ def look_up(package: Package, http: Http, cache: Cache) -> Facts:
 
 
 def _registry(package: Package, http: Http, cache: Cache) -> Registry:
-    key = f"registry {package.ecosystem} {package.name} {package.version or ''}"
+    key = f"registry {package.ecosystem} {package.name} {package.version or package.wanted or ''}"
     stored = cache.get(key, lambda value: DAY if value["version"] else HOUR)
     if stored is not None:
         try:

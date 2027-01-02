@@ -132,3 +132,60 @@ def test_npm_no_download_record_means_none() -> None:
 def test_npm_reply_with_the_wrong_shape(change: dict[str, Reply]) -> None:
     with pytest.raises(SourceError):
         look_up(Web(npm("a") | change).http, package(NPM, "a"))
+
+
+def pypi_range(wanted: str, **versions: bool) -> str | None:
+    """Versions are spelled v1_0=False, where True means yanked."""
+    releases = {
+        name[1:].replace("_", "."): [{"upload_time_iso_8601": "2015-01-01T00:00:00Z", "yanked": yanked}]
+        for name, yanked in versions.items()
+    }
+    odd = {"1.9": [], "odd-one": [{"upload_time_iso_8601": "2015-01-01T00:00:00Z"}]}
+    web = Web({pypi_url("a"): pypi("9.0", {**releases, **odd})})
+    return look_up(web.http, package(PYPI, "a", wanted=wanted)).version
+
+
+def test_pypi_range() -> None:
+    assert pypi_range("<2", v1_2=False, v1_10=False, v2_0=False) == "1.10"
+    assert pypi_range("<2", v1_2=False, v1_10=True, v2_0=False) == "1.2"
+    assert pypi_range(">1", v1_2=False, v2_0b1=False) == "1.2"
+    assert pypi_range(">1.5", v1_2=False, v2_0b1=False) == "2.0b1"
+    assert pypi_range(">3", v1_2=False) is None
+
+
+def test_pypi_range_that_isnt_one() -> None:
+    web = Web({pypi_url("a"): pypi()})
+    with pytest.raises(SourceError, match="range can't be read"):
+        look_up(web.http, package(PYPI, "a", wanted="^1.0"))
+
+
+@pytest.mark.parametrize(
+    ("wanted", "version"),
+    [
+        ("^2.0.0", "2.0.0"),
+        # 1.1.0 is deprecated, so npm prefers the one before it
+        ("^1.0.0", "1.0.0"),
+        ("~1.1.0", "1.1.0"),
+        ("old", "1.0.0"),
+        ("^3.0.0", None),
+        ("nope", None),
+    ],
+)
+def test_npm_range(wanted: str, version: str | None) -> None:
+    base = "https://registry.npmjs.org/a"
+    record = {
+        "time": {"created": "2014-03-14T09:09:20.762Z"},
+        "dist-tags": {"latest": "2.0.0", "old": "1.0.0"},
+        "versions": {"1.0.0": {}, "1.1.0": {"deprecated": "no"}, "2.0.0": {}},
+    }
+    more = {f"{base}/{each}": {"version": each} for each in ("1.1.0", "2.0.0")}
+    web = Web({**npm("a", 5_000_000), **more, base: record})
+    assert look_up(web.http, package(NPM, "a", wanted=wanted)).version == version
+    # the full list is big, so it's left alone if the latest will do
+    assert (base in web.asked) is (version != "2.0.0")
+
+
+def test_npm_range_when_the_record_is_gone() -> None:
+    web = Web({**npm("a", 5_000_000), "https://registry.npmjs.org/a": 404})
+    with pytest.raises(SourceError, match="contradicted"):
+        look_up(web.http, package(NPM, "a", wanted="^1.0.0"))

@@ -83,7 +83,8 @@ def _rarely_used(package: Package, registry: Registry, popular: Popular, limits:
 
 def _state(package: Package, registry: Registry) -> list[Finding]:
     if registry.version is None:
-        what = f"has no version {package.version}" if package.version else "has nothing left to install"
+        asked = package.version or package.wanted
+        what = f"has no version {asked}" if asked else "has nothing left to install"
         return [Finding(Verdict.DO_NOT_INSTALL, f"{_SITE[package.ecosystem]} {what} for {package.name}.")]
     if package.ecosystem is Ecosystem.NPM and PLACEHOLDER.fullmatch(registry.version):
         reason = "npm holds this name with an empty package, as it does after removing malware or to keep a name back."
