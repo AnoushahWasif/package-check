@@ -1,0 +1,4 @@
+requests==2.34.2
+reqeusts
+django<2
+--extra-index-url https://pypi.acme.example/simple
