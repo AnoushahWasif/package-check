@@ -17,7 +17,7 @@ This answers one question before a package gets in: is it real, is it the one I 
 |---|---|---|
 | [SlopSquatShield](https://github.com/agivanttechnologies/SlopSquatShield) (96 stars, Apache-2.0) | Hooks that stop an agent's install; npm, PyPI, Maven | The README gives no catch rate or false-alarm rate. Two warnings add up to a block, so a new, small, honest package may be blocked |
 | [sloppy-joe](https://github.com/brennhill/sloppy-joe) (34 stars, Apache-2.0) | Deep lockfile checks in many languages | Its [post on evaluating itself](https://github.com/brennhill/sloppy-joe/blob/main/docs/blog/2026-04-03-how-sloppy-joe-evaluates-itself.md) is about scanning its own dependencies, not how many fakes it catches |
-| [dependency-review-action](https://github.com/actions/dependency-review-action) (GitHub's own) | Checks a PR's new dependencies for known vulnerabilities and licences | To confirm on day 6: what it does with a lookalike or made-up name nobody has reported |
+| [dependency-review-action](https://github.com/actions/dependency-review-action) (GitHub's own) | Checks a PR's new dependencies for known vulnerabilities and licences | Names. In [one trial](https://github.com/AnoushahWasif/package-check/pull/18) (v5.0.1, 2 Jan 2027) it warned about an old Django, but listed `reqeusts`, `crossenv` and `expresss` without a warning. Use both: it also reads lockfiles and licences, which this doesn't |
 
 So the better version is not more checks. It's **a check that is measured**, compared with SlopSquatShield on the same packages, and that suggests the package you probably meant. The code is written from scratch; nothing is copied.
 
