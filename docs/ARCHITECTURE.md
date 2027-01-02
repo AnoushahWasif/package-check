@@ -17,7 +17,7 @@ This answers one question before a package gets in: is it real, is it the one I 
 |---|---|---|
 | [SlopSquatShield](https://github.com/agivanttechnologies/SlopSquatShield) (96 stars, Apache-2.0) | Hooks that stop an agent's install; npm, PyPI, Maven | The README gives no catch rate or false-alarm rate. Two warnings add up to a block, so a new, small, honest package may be blocked |
 | [sloppy-joe](https://github.com/brennhill/sloppy-joe) (34 stars, Apache-2.0) | Deep lockfile checks in many languages | Its [post on evaluating itself](https://github.com/brennhill/sloppy-joe/blob/main/docs/blog/2026-04-03-how-sloppy-joe-evaluates-itself.md) is about scanning its own dependencies, not how many fakes it catches |
-| [dependency-review-action](https://github.com/actions/dependency-review-action) (GitHub's own) | Checks a PR's new dependencies for known vulnerabilities and licences | To confirm on day 6: what it does with a lookalike or made-up name nobody has reported |
+| [dependency-review-action](https://github.com/actions/dependency-review-action) (GitHub's own) | Checks a PR's new dependencies for known vulnerabilities and licences | Names. In [one trial](https://github.com/AnoushahWasif/package-check/pull/18) (v5.0.1, 2 Jan 2027) it warned about an old Django, but listed `reqeusts`, `crossenv` and `expresss` without a warning. Use both: it also reads lockfiles and licences, which this doesn't |
 
 So the better version is not more checks. It's **a check that is measured**, compared with SlopSquatShield on the same packages, and that suggests the package you probably meant. The code is written from scratch; nothing is copied.
 
@@ -46,7 +46,8 @@ flowchart LR
 |---|---|
 | `package-check pypi requests` | Checks one package, or several |
 | `package-check command "npm install left-pad"` | Checks each package in an install command. The command is read, never run |
-| `package-check diff OLD NEW` | Checks packages in the new `requirements.txt`, `pyproject.toml` or `package.json` that weren't in the old one. The GitHub check uses this |
+| `package-check changes BASE` | The same for every such file changed since a commit. The GitHub check uses this |
+| `package-check diff OLD NEW` | Checks packages in the new `requirements.txt`, `pyproject.toml` or `package.json` that weren't in the old one, or that ask for another version |
 
 Each result is `ok`, `ask a person`, `do not install` or `could not check`, with the reasons and the name you probably meant.
 
@@ -116,14 +117,15 @@ Two traps to handle, not hide:
 | Information disclosure | A private package name sent to a public registry | A setting for private prefixes, which are never sent |
 | Denial of service | A huge or slow reply | Size limit, timeouts, limited retries; ends as `could not check` |
 | Elevation of privilege | A PR's file or package name runs a command in CI | Files are read as data, nothing is installed, inputs go through env and never into shell text, names are validated first |
-| Tampering | A PR changes the check's own settings to pass | Settings come from the base branch, not the PR |
+| Tampering | A PR turns the check off | The only settings are in the workflow file, and a PR can edit that, so changes to `.github/` need a review. No other file in the PR can change how it runs: it runs from the action's own folder |
 | Tampering | A package name fakes a line in the CI log | Control characters are refused, and output is escaped for GitHub |
 
 ## Not included
 
 - A made-up name that somebody registered long ago, isn't close to a popular one and was never reported. `react-codeshift` is one, and it comes out `ok`.
 - Reading a package's code for malware. A real package with a hijacked release will pass until OSV lists it.
-- Other ecosystems, whole-lockfile scans, hosting, an MCP server.
+- Lockfiles, so a PR that only changes `package-lock.json` or `uv.lock` isn't checked, and neither are packages that other packages bring in.
+- Other ecosystems, hosting, an MCP server.
 
 ## Plan-days
 

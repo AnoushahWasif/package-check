@@ -163,3 +163,55 @@ def test_a_pipe_closed_early_keeps_the_exit_code() -> None:
         errors = program.stderr.read()
     assert program.returncode == 3
     assert errors == b""
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    def git(*arguments: str) -> None:
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/nowhere"]
+        subprocess.run(["git", "-C", str(folder), *who, *arguments], check=True, capture_output=True)  # noqa: S603, S607
+
+    folder = tmp_path / "repo"
+    folder.mkdir()
+    git("init", "--quiet")
+    for text in ("requests\n", "requests\nexprss\nreqeusts\n-r ##[error]x.txt\n"):
+        (folder / "requirements.txt").write_text(text, encoding="utf-8")
+        (folder / "package.json").write_text("{}" if text == "requests\n" else '{"dependencies":{"express":"*"}}')
+        git("add", "-A")
+        git("commit", "--quiet", "-m", "x")
+    return folder
+
+
+def test_changes_for_github(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    page = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(page))
+    assert main(["changes", "--github", "--repo", str(repo), "HEAD~1"], web().http) == 1
+    shown = capsys.readouterr().out
+    assert "In package.json:\nok               express 2.0.0 (npm)\nIn requirements.txt:\n" in shown
+    assert "::error file=requirements.txt,line=3,title=do not install%3A reqeusts (PyPI)::PyPI has no package" in shown
+    assert "::warning file=requirements.txt,line=4,title=could not check" in shown
+    assert "##[" not in shown
+    assert "| reqeusts &#40;PyPI&#41; | do not install |" in page.read_text(encoding="utf-8")
+
+
+def test_changes_without_any(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["changes", "--repo", str(repo), "HEAD"], web().http) == 0
+    assert capsys.readouterr().out == "No new packages.\n"
+
+
+def test_changes_since_nowhere(repo: Path) -> None:
+    assert main(["changes", "--repo", str(repo), "nope"], web().http) == 64
+
+
+def test_diff(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    old, new = tmp_path / "old.json", tmp_path / "package.json"
+    old.write_text('{"dependencies": {"express": "*"}}')
+    new.write_text('{"dependencies": {"express": "*", "exprss": "1.0.0"}}')
+    assert main(["diff", "--json", str(old), str(new)], web().http) == 2
+    [found] = json.loads(capsys.readouterr().out)["packages"]
+    assert found["file"].endswith("package.json")
+    assert (found["name"], found["asked_for"], found["version"]) == ("exprss", "1.0.0", "1.0.0")
+    assert main(["diff", str(new), str(old)], web().http) == 64
+    assert main(["diff", str(tmp_path / "nope.json"), str(new)], web().http) == 64

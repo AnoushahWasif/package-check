@@ -37,6 +37,18 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --format requirements-txt > /tmp/requirements.txt
           uv run pip-audit --strict -r /tmp/requirements.txt
 
+  action:
+    # The action on this repo's own pull requests, which is also how it gets tested.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./
+
   secrets:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
