@@ -91,6 +91,8 @@ Two traps to handle, not hide:
 - **The malicious list is also one of the rules.** Scoring with it on would mark its own homework, so the headline number is with that rule **off**.
 - **Most malicious packages have been taken down**, so today they look like "doesn't exist". Those are reported on their own, and the lookalike rule is scored on the name alone.
 
+The data, the thresholds and what each one costs are in [benchmark/README.md](../benchmark/README.md).
+
 ## Decisions
 
 | Decision | Choice | Why |
