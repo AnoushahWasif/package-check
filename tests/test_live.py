@@ -18,8 +18,10 @@ PYPI, NPM = Ecosystem.PYPI, Ecosystem.NPM
 
 def ask(ecosystem: Ecosystem, name: str, version: str | None = None) -> Facts:
     cache = Cache(":memory:")
+    exact = version and version[0].isdigit()
+    wanted = package(ecosystem, name, version if exact else None, None if exact else version)
     with Http() as http:
-        facts = look_up(package(ecosystem, name, version), http, cache)
+        facts = look_up(wanted, http, cache)
     cache.close()
     assert facts.failures == {}
     assert facts.answered == frozenset(Source)
@@ -64,6 +66,9 @@ def test_vulnerable_with_a_fix() -> None:
         (NPM, "ua-parser-js", "0.7.29", Verdict.DO_NOT_INSTALL, None),
         (PYPI, "reqeusts", None, Verdict.DO_NOT_INSTALL, "requests"),
         (NPM, "lodash", "4.17.15", Verdict.ASK_A_PERSON, None),
+        (PYPI, "django", "<2", Verdict.ASK_A_PERSON, None),
+        (NPM, "express", "^4.0.0", Verdict.OK, None),
+        (NPM, "express", "^99", Verdict.DO_NOT_INSTALL, None),
         (NPM, "expresss", None, Verdict.ASK_A_PERSON, "express"),
     ],
 )

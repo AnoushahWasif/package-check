@@ -100,6 +100,7 @@ Two traps to handle, not hide:
 | Download counts | npm's API; for PyPI, only membership of the popular list | PyPI's own API doesn't give useful counts |
 | npm's full record | Fetched only under 100,000 downloads a week | It's 32 MB for a package like `next`, and only needed for the package's age |
 | OSV questions | Always about one version, unless the package is gone | Without a version, a good package with one hijacked release looks malicious |
+| Version ranges | Worked out here, the way pip and npm do | npm's registry only answers for exact versions. The npm matcher gave the same answers as npm's own code on 80,000 random ranges. Python and Node requirements aren't looked at, so pip may pick an older version than the one checked |
 | Popular names | 10,000 for each registry, shipped with their date | PyPI's come from ClickHouse's public dataset, npm's from [npm-high-impact](https://github.com/wooorm/npm-high-impact) (MIT). `tools/popular_names.py` rebuilds both |
 | What counts as close | One slip of a letter, different separators, or an added word like `python-` or `-js` | Cheap to check and easy to explain. Two slips would catch more fakes and more honest packages |
 | Where it reports on a PR | Annotations and the job summary, no comment | Needs only read access, so it also works on PRs from forks |
