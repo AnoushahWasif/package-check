@@ -251,6 +251,11 @@ def read_spec(ecosystem: Ecosystem, spec: str) -> Package | Unchecked:
     return _pypi(spec) if ecosystem is Ecosystem.PYPI else _npm(spec)
 
 
+def read_pip_options(words: list[str]) -> list[Unchecked]:
+    """An options line of a requirements.txt, such as -r other.txt or --index-url https://..."""
+    return _arguments(words, _PIP)[1]
+
+
 def _pypi(spec: str) -> Package | Unchecked:
     if "://" in spec or re.search(r"[/\\]|^\.|\.(whl|zip|tar\.\w+|tgz)$", spec):
         return Unchecked(spec, FROM_SOURCE)
