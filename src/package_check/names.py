@@ -12,6 +12,7 @@ _PYPI = re.compile(r"[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?")
 _NPM = re.compile(r"(@[A-Za-z0-9~-][A-Za-z0-9._~-]*/)?[A-Za-z0-9~][A-Za-z0-9._~-]*")
 # Versions end up in what people read, so nothing but a version gets through.
 _VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+!~_-]{0,99}")
+_WANTED = re.compile(r"[A-Za-z0-9.+!~_<>=^*|, -]{1,200}")
 _NPM_RESERVED = {"node_modules", "favicon.ico"}
 
 
@@ -32,6 +33,8 @@ class Package:
     name: str
     # only an exact version; None for a range, a tag or nothing
     version: str | None = None
+    # the range or tag asked for instead, such as <2, ^4.0.0 or next
+    wanted: str | None = None
 
 
 def canonical(ecosystem: Ecosystem, name: str) -> str:
@@ -51,7 +54,9 @@ def is_version(text: str) -> bool:
     return bool(_VERSION.fullmatch(text))
 
 
-def package(ecosystem: Ecosystem, name: str, version: str | None = None) -> Package:
+def package(ecosystem: Ecosystem, name: str, version: str | None = None, wanted: str | None = None) -> Package:
     if version is not None and not is_version(version):
         raise NotANameError(f"not a version: {version[:80]!r}")
-    return Package(ecosystem, canonical(ecosystem, name), version)
+    if wanted is not None and not _WANTED.fullmatch(wanted):
+        raise NotANameError(f"not a version range: {wanted[:80]!r}")
+    return Package(ecosystem, canonical(ecosystem, name), version, wanted)

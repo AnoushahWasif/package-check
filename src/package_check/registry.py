@@ -5,10 +5,12 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
 from package_check.http import Http, SourceError
 from package_check.names import Ecosystem, Package, is_version
+from package_check.semver import NotARangeError, pick
 
 # npm's full record is 32 MB for a package like next. It's only needed for the age, and age says nothing about a
 # package this widely used.
@@ -20,7 +22,7 @@ class Registry:
     """Only facts, never the package's own words: a description or a deprecation note can say anything."""
 
     exists: bool
-    # the version asked for, or else the newest; None if there's nothing to install
+    # the version asked for, or the one a range would pick, or else the newest; None if there's nothing to install
     version: str | None = None
     # deprecated on npm, yanked on PyPI
     withdrawn: bool = False
@@ -46,7 +48,12 @@ def _pypi(http: Http, package: Package) -> Registry:
     if not published:
         return Registry(exists=True)
 
-    version = _version(_dict(data, "info"), "version") if package.version is None else _same(package.version, releases)
+    if package.wanted is not None:
+        version = _in_range(package.wanted, releases)
+    elif package.version is not None:
+        version = _same(package.version, releases)
+    else:
+        version = _version(_dict(data, "info"), "version")
     chosen = _items(releases.get(version, [])) if version else []
     return Registry(
         exists=True,
@@ -63,7 +70,12 @@ def _npm(http: Http, package: Package) -> Registry:
         # never published, or everything was unpublished; the full record is tiny either way
         full = http.json(base)
         return Registry(exists=False) if full is None else Registry(exists=True, first_published=_created(full))
-    chosen = latest if package.version is None else http.json(f"{base}/{quote(package.version, safe='')}")
+    wanted = package.version
+    if package.wanted is not None:
+        wanted = _npm_range(http, base, package.wanted, _version(latest, "version"))
+        chosen = http.json(f"{base}/{quote(wanted, safe='')}") if wanted else None
+    else:
+        chosen = latest if wanted is None else http.json(f"{base}/{quote(wanted, safe='')}")
 
     counts = http.json(f"https://api.npmjs.org/downloads/point/last-week/{quote(package.name, safe='@/')}")
     downloads = 0 if counts is None else counts.get("downloads")
@@ -82,6 +94,44 @@ def _npm(http: Http, package: Package) -> Registry:
         first_published=created,
         weekly_downloads=downloads,
     )
+
+
+def _in_range(wanted: str, releases: dict[str, Any]) -> str | None:
+    """The newest version pip would pick. It may pick an older one if the newest needs another Python."""
+    try:
+        allowed = SpecifierSet(wanted)
+    except InvalidSpecifier:
+        raise SourceError("the version range can't be read") from None
+    found: dict[Version, str] = {}
+    for version, files in releases.items():
+        try:
+            # pip skips a version whose files were all yanked
+            if any(file.get("yanked") is not True for file in _items(files)):
+                found[Version(version)] = version
+        except InvalidVersion:
+            continue
+    matching = list(allowed.filter(found))
+    return found[max(matching)] if matching else None
+
+
+def _npm_range(http: Http, base: str, wanted: str, latest: str) -> str | None:
+    """The version npm would pick: the latest if it fits, then the highest that isn't deprecated."""
+    try:
+        if pick([latest], wanted):
+            return latest
+        is_range = True
+    except NotARangeError:
+        is_range = False
+    # the short form of the record: 26 MB for next, which is why it's only asked for when it's needed
+    record = http.json(base, accept="application/vnd.npm.install-v1+json")
+    if record is None:
+        raise SourceError("the registry contradicted itself")
+    if not is_range:
+        tags = _dict(record, "dist-tags")
+        return _version(tags, wanted) if wanted in tags else None
+    versions = _dict(record, "versions")
+    current = [text for text, about in versions.items() if not (isinstance(about, dict) and about.get("deprecated"))]
+    return pick(current, wanted) or pick(versions, wanted)
 
 
 def _same(wanted: str, releases: dict[str, Any]) -> str | None:

@@ -141,3 +141,20 @@ def test_a_cache_that_cant_be_used_only_costs_time(tmp_path: Path) -> None:
     cache._db.execute("DROP TABLE answers")
     assert ask(Web(GOOD), cache).answered == frozenset(Source)
     cache.close()
+
+
+def test_a_range_is_asked_about_by_the_version_it_picks() -> None:
+    web = Web(GOOD)
+    cache = Cache(":memory:")
+    look_up(package(PYPI, "a", wanted="<2"), web.http, cache)
+    assert web.bodies[-1]["version"] == "1.0"
+    look_up(package(PYPI, "a", wanted=">1"), web.http, cache)
+    assert web.bodies[-1]["version"] == "2.0"
+
+
+def test_a_range_with_nothing_in_it_says_nothing_about_the_package() -> None:
+    """One hijacked release would otherwise make a good package look malicious."""
+    web = Web(GOOD | {OSV: MALWARE})
+    facts = look_up(package(PYPI, "a", wanted=">99"), web.http, Cache(":memory:"))
+    assert facts.advisories == ()
+    assert facts.answered == frozenset(Source)

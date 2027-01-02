@@ -257,7 +257,9 @@ def _pypi(spec: str) -> Package | Unchecked:
     try:
         requirement = Requirement(spec)
         exact = [s.version for s in requirement.specifier if s.operator == "==" and not s.version.endswith("*")]
-        return package(Ecosystem.PYPI, requirement.name, exact[0] if exact else None)
+        if exact:
+            return package(Ecosystem.PYPI, requirement.name, exact[0])
+        return package(Ecosystem.PYPI, requirement.name, wanted=str(requirement.specifier) or None)
     except (InvalidRequirement, NotANameError):
         return Unchecked(spec, "not a package name")
 
@@ -273,6 +275,8 @@ def _npm(spec: str) -> Package | Unchecked:
         return Unchecked(spec, FROM_SOURCE)
     try:
         exact = re.fullmatch(r"=?v?(\d+\.\d+\.\d+([-+][\w.+-]+)?)", wanted, re.ASCII)
-        return package(Ecosystem.NPM, name, exact[1] if exact else None)
+        if exact:
+            return package(Ecosystem.NPM, name, exact[1])
+        return package(Ecosystem.NPM, name, wanted=None if wanted.strip() in ("", "*", "latest") else wanted.strip())
     except NotANameError:
         return Unchecked(spec, "not a package name")

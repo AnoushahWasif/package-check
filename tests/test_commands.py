@@ -30,7 +30,7 @@ PYPI, NPM = Ecosystem.PYPI, Ecosystem.NPM
 )
 def test_python_tools(command: str, names: list[str]) -> None:
     found = read(command)
-    assert found.packages == [Package(PYPI, name) for name in names]
+    assert [(each.ecosystem, each.name) for each in found.packages] == [(PYPI, name) for name in names]
     assert found.unchecked == []
 
 
@@ -53,26 +53,35 @@ def test_python_tools(command: str, names: list[str]) -> None:
 )
 def test_javascript_tools(command: str, names: list[str]) -> None:
     found = read(command)
-    assert found.packages == [Package(NPM, name) for name in names]
+    assert [(each.ecosystem, each.name) for each in found.packages] == [(NPM, name) for name in names]
     assert found.unchecked == []
 
 
 @pytest.mark.parametrize(
-    ("command", "version"),
+    ("command", "version", "wanted"),
     [
-        ("pip install a==1.2.3", "1.2.3"),
-        ("pip install 'a == 1.2.3'", "1.2.3"),
-        ("pip install 'a==1.*'", None),
-        ("pip install 'a~=1.2'", None),
-        ("npm i a@1.2.3", "1.2.3"),
-        ("npm i a@v1.2.3-beta.1", "1.2.3-beta.1"),
-        ("npm i @s/a@1.2.3", "1.2.3"),
-        ("npm i a@1", None),
-        ("npm i 'a@>=1.2.3'", None),
+        ("pip install a==1.2.3", "1.2.3", None),
+        ("pip install 'a == 1.2.3'", "1.2.3", None),
+        ("pip install 'a==1.*'", None, "==1.*"),
+        ("pip install 'a~=1.2'", None, "~=1.2"),
+        ("pip install 'a<2'", None, "<2"),
+        ("pip install a", None, None),
+        ("npm i a@1.2.3", "1.2.3", None),
+        ("npm i a@v1.2.3-beta.1", "1.2.3-beta.1", None),
+        ("npm i @s/a@1.2.3", "1.2.3", None),
+        ("npm i a@1", None, "1"),
+        ("npm i 'a@>=1.2.3 <2 || 3.x'", None, ">=1.2.3 <2 || 3.x"),
+        ("npm i a@next", None, "next"),
+        ("npm i a a@latest 'a@*' a@", None, None),
     ],
 )
-def test_only_an_exact_version_is_kept(command: str, version: str | None) -> None:
-    assert [found.version for found in read(command).packages] == [version]
+def test_versions_and_ranges(command: str, version: str | None, wanted: str | None) -> None:
+    assert [(found.version, found.wanted) for found in read(command).packages] == [(version, wanted)]
+
+
+def test_a_range_that_cant_be_one() -> None:
+    [found] = read("npm i 'a@^1\x1b[2K'").unchecked
+    assert found.reason == "not a package name"
 
 
 @pytest.mark.parametrize(

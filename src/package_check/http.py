@@ -35,11 +35,13 @@ class Http:
     def __exit__(self, *_: object) -> None:
         self._client.close()
 
-    def json(self, url: str, body: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    def json(
+        self, url: str, body: dict[str, Any] | None = None, accept: str = "application/json"
+    ) -> dict[str, Any] | None:
         """The JSON object at `url`, or None for a 404. Posts `body` if there is one."""
         for wait in (*RETRY_WAITS, None):
             try:
-                status, content = self._fetch(url, body)
+                status, content = self._fetch(url, body, accept)
             except httpx.RequestError as error:
                 problem = f"no connection ({type(error).__name__})"
             else:
@@ -54,10 +56,11 @@ class Http:
                 self._sleep(wait)
         raise SourceError(problem)
 
-    def _fetch(self, url: str, body: dict[str, Any] | None) -> tuple[int, bytes]:
+    def _fetch(self, url: str, body: dict[str, Any] | None, accept: str) -> tuple[int, bytes]:
         started = self._clock()
         content = bytearray()
-        with self._client.stream("GET" if body is None else "POST", url, json=body) as response:
+        method = "GET" if body is None else "POST"
+        with self._client.stream(method, url, json=body, headers={"Accept": accept}) as response:
             if response.status_code != 200:
                 return response.status_code, b""
             # counted after decompression, so a small reply can't unpack into a huge one
