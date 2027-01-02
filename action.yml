@@ -1,0 +1,26 @@
+name: package-check
+description: Checks the PyPI and npm packages a pull request adds. Made-up, lookalike, malicious or vulnerable.
+
+inputs:
+  fail-on:
+    description: >-
+      The mildest answer that fails the check: "do not install", "ask a person" or "could not check".
+      Anything milder is a warning.
+    default: do not install
+  private:
+    description: Prefixes of your own package names, separated by commas. They're never sent anywhere.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+    - shell: bash
+      # Runs from the action's own folder, so no file in the pull request can change how it runs.
+      working-directory: ${{ github.action_path }}
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        PACKAGE_CHECK_PRIVATE: ${{ inputs.private }}
+      run: ./ci/pull-request.sh
